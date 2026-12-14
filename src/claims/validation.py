@@ -1,11 +1,33 @@
 """Plain-Python validation and normalization of extracted claim fields."""
 
+import math
 from datetime import date, datetime
 
 from claims.models import ClaimExtraction, ClaimRecord
 
 DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%B %d, %Y", "%b %d, %Y")
 REQUIRED_TEXT_FIELDS = ("claim_id", "member_id", "provider_npi", "date_of_service", "billed_amount")
+# Text a model may return instead of leaving a field empty. Compared case-insensitively.
+PLACEHOLDER_VALUES = frozenset(
+    {
+        "n/a",
+        "na",
+        "none",
+        "null",
+        "nil",
+        "unknown",
+        "missing",
+        "not provided",
+        "not available",
+        "not applicable",
+        "not specified",
+        "not given",
+        "not stated",
+        "-",
+        "--",
+        "?",
+    }
+)
 
 
 def parse_date(value: str) -> date | None:
@@ -25,14 +47,17 @@ def parse_amount(value: str) -> float | None:
         amount = float(cleaned)
     except ValueError:
         return None
-    return amount if amount >= 0 else None
+    return amount if math.isfinite(amount) and amount >= 0 else None
 
 
 def _clean(value: str | None) -> str | None:
+    """Return the stripped value, or None if it is blank or a placeholder such as 'N/A'."""
     if value is None:
         return None
     stripped = value.strip()
-    return stripped or None
+    if not stripped or stripped.rstrip(".").strip().lower() in PLACEHOLDER_VALUES:
+        return None
+    return stripped
 
 
 def validate_extraction(extraction: ClaimExtraction, source_file: str) -> ClaimRecord:
@@ -50,8 +75,8 @@ def validate_extraction(extraction: ClaimExtraction, source_file: str) -> ClaimR
             "billed_amount",
         )
     }
-    procedure_codes = [c.strip() for c in extraction.procedure_codes if c.strip()]
-    diagnosis_codes = [c.strip() for c in extraction.diagnosis_codes if c.strip()]
+    procedure_codes = [c for c in map(_clean, extraction.procedure_codes) if c]
+    diagnosis_codes = [c for c in map(_clean, extraction.diagnosis_codes) if c]
     problems: list[str] = []
 
     for name in REQUIRED_TEXT_FIELDS:

@@ -42,6 +42,8 @@ groq-api-key=<your Groq API key>
 
 The model is served by Groq, so it must be a model Groq offers. A `base-url` line is no longer used and is ignored.
 
+The `.env` file is read from the repository root, so the command works from any directory. If there is no `.env` there, a `.env` in the current directory is used. Any setting missing from `.env` can instead come from the environment variables `CLAIMS_MODEL` and `GROQ_API_KEY`.
+
 ## Run
 
 ```bash

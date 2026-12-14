@@ -63,6 +63,42 @@ def test_short_npi_is_invalid() -> None:
     assert any(p.startswith("provider_npi:") for p in record.problems)
 
 
+def test_placeholder_values_count_as_missing() -> None:
+    for placeholder in ("N/A", "n/a", "None", "null", "Unknown", "Not provided.", "-", "  NA  "):
+        record = validate_extraction(make_extraction(member_id=placeholder), "claim.md")
+        assert record.status == "invalid", placeholder
+        assert "member_id: missing" in record.problems
+        assert record.member_id is None
+
+
+def test_placeholder_optional_field_is_dropped_but_claim_stays_valid() -> None:
+    record = validate_extraction(make_extraction(member_name="Not provided"), "claim.md")
+    assert record.status == "valid"
+    assert record.member_name is None
+
+
+def test_placeholder_codes_count_as_missing() -> None:
+    record = validate_extraction(
+        make_extraction(procedure_codes=["N/A"], diagnosis_codes=["none", "J02.9"]), "claim.md"
+    )
+    assert "procedure_codes: missing" in record.problems
+    assert record.diagnosis_codes == ["J02.9"]
+
+
+def test_real_values_resembling_placeholders_are_kept() -> None:
+    record = validate_extraction(make_extraction(member_id="NA-12345"), "claim.md")
+    assert record.status == "valid"
+    assert record.member_id == "NA-12345"
+
+
+def test_non_finite_billed_amounts_are_invalid() -> None:
+    for amount in ("inf", "Infinity", "-inf", "nan", "NaN"):
+        record = validate_extraction(make_extraction(billed_amount=amount), "claim.md")
+        assert record.status == "invalid", amount
+        assert record.billed_amount is None
+        assert any(p.startswith("billed_amount:") for p in record.problems)
+
+
 def test_invalid_record() -> None:
     record = invalid_record("empty.md", "file is empty")
     assert record.status == "invalid"
