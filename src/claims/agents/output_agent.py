@@ -9,7 +9,8 @@ from claims.models import IntakeResponse
 def format_response(response: IntakeResponse) -> str:
     """Return each claim as a header plus indented JSON, followed by the summary line."""
     blocks = [
-        f"=== {claim.source_file} ({claim.status}) ===\n" + json.dumps(claim.model_dump(), indent=2)
+        f"=== {claim.intake.source_file} ({claim.intake.status}) ===\n"
+        + json.dumps(claim.model_dump(mode="json"), indent=2, ensure_ascii=False)
         for claim in response.claims
     ]
     blocks.append(

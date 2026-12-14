@@ -5,19 +5,14 @@ from pathlib import Path
 
 from claims.graph import build_graph
 from claims.models import ClaimExtraction
+from tests.factories import complete_extraction
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def fake_extract(text: str) -> ClaimExtraction:
-    return ClaimExtraction(
-        claim_id="CLM-T001",
-        member_id="MBR-T001" if "Member ID" in text else None,
-        provider_npi="1234567890",
-        date_of_service="2026-03-15",
-        procedure_codes=["99213"],
-        billed_amount="150",
-    )
+    patient_id = "PAT-T001" if "Member ID" in text else None
+    return complete_extraction(patient_id=patient_id)
 
 
 def test_graph_runs_intake_then_output(tmp_path: Path) -> None:

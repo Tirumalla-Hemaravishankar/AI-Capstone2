@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from claims import config
-from claims.config import ConfigError, Settings, load_settings
+from claims.config import ConfigError, Settings, load_input_folder, load_settings
 
 
 @pytest.fixture(autouse=True)
@@ -13,6 +13,7 @@ def no_settings_in_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep the developer's real environment variables out of these tests."""
     monkeypatch.delenv(config.MODEL_ENV_VAR, raising=False)
     monkeypatch.delenv(config.API_KEY_ENV_VAR, raising=False)
+    monkeypatch.delenv(config.INPUT_FOLDER_ENV_VAR, raising=False)
 
 
 def test_loads_model_and_key(tmp_path: Path) -> None:
@@ -108,3 +109,24 @@ def test_missing_everywhere_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ConfigError, match="missing 'model'"):
         load_settings()
+
+
+def test_input_folder_from_env_file(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\ninput-folder='C:\\Claims\\intake'\n", encoding="utf-8")
+    assert load_input_folder(env) == Path("C:\\Claims\\intake")
+
+
+def test_input_folder_not_set(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\n", encoding="utf-8")
+    assert load_input_folder(env) is None
+
+
+def test_input_folder_from_environment_variable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\n", encoding="utf-8")
+    monkeypatch.setenv(config.INPUT_FOLDER_ENV_VAR, str(tmp_path))
+    assert load_input_folder(env) == tmp_path

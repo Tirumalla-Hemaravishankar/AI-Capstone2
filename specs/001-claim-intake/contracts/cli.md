@@ -8,7 +8,7 @@ python -m claims.cli [folder]
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| folder | no | Path to a folder containing `.md` claim files. Default: `documents/claims_intake` |
+| folder | no | Path to a folder containing `.md` claim files, absolute or relative. Default: the `input-folder` value in `.env` (or the `CLAIMS_INPUT_FOLDER` environment variable) if set, else `documents/claims_intake`. On the user's machine the default is `C:\Users\<user>\Documents\claims_intake` via `.env` (spec FR-001) |
 
 ## Output (stdout)
 
@@ -17,13 +17,29 @@ For each claim, in file-name order:
 ```text
 === claim_001.md (valid) ===
 {
-  "source_file": "claim_001.md",
-  "claim_id": "CLM-1001",
+  "intake": {
+    "source_file": "claim_001.md",
+    "status": "valid",
+    "problems": []
+  },
+  "claim_id": "CLM-2026-00001",
+  "claim_type": "outpatient",
+  "status": null,
   ...
-  "status": "valid",
-  "problems": []
+  "patient": { "patient_id": "PAT-10492", ..., "policy": { ... } },
+  "provider": { "provider_id": "PRV-5555", ..., "address": { ... } },
+  "diagnoses": [ { "sequence": 1, "code_system": "ICD-10", "code": "J06.9", ... } ],
+  "line_items": [ { "line_number": 1, "service_code": "99213", ..., "adjudication": null } ],
+  "totals": {
+    "total_billed": 2150.0,
+    "total_allowed": null,
+    "total_plan_paid": null,
+    "total_patient_responsibility": null
+  }
 }
 ```
+
+The header shows `intake.source_file` and `intake.status`. Every schema field is printed, with `null` for missing values and for the adjudication and payment fields intake does not fill.
 
 Then a summary line:
 

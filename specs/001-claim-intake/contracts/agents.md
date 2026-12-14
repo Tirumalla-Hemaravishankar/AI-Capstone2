@@ -3,7 +3,7 @@
 ## Intake Agent (`src/claims/agents/intake_agent.py`)
 
 ```python
-Extractor = Callable[[str], ClaimExtraction]
+Extractor = Callable[[str], ClaimExtraction]  # nested, values as written (data-model.md)
 
 
 def run_intake(folder: Path, extract: Extractor) -> IntakeResponse: ...
@@ -11,7 +11,7 @@ def run_intake(folder: Path, extract: Extractor) -> IntakeResponse: ...
 
 - Reads every `*.md` file directly in `folder` (no subfolders), sorted by name.
 - Calls `extract(markdown_text)` once per non-empty file.
-- Validates each extraction and builds a `ClaimRecord`.
+- Validates each extraction and builds a nested `ClaimRecord` with `intake` filled and adjudication and payment fields set to `None`.
 - Raises `FileNotFoundError` if `folder` does not exist or is not a directory.
 - Never raises for a single bad file: the error becomes an invalid record.
 
