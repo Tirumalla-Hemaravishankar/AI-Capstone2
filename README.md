@@ -38,6 +38,7 @@ Add these keys to `.env` in the repository root (never commit this file):
 ```text
 model=<model name, for example openai/gpt-oss-120b>
 groq-api-key=<your Groq API key>
+input-folder='<optional: default claims folder, for example C:\path\to\claims_intake>'
 ```
 
 The model is served by Groq, so it must be a model Groq offers. A `base-url` line is no longer used and is ignored.
@@ -47,11 +48,15 @@ The `.env` file is read from the repository root, so the command works from any 
 ## Run
 
 ```bash
-uv run python -m claims.cli                       # reads documents/claims_intake
+uv run python -m claims.cli                       # reads input-folder from .env, else documents/claims_intake
 uv run python -m claims.cli path/to/other/folder  # any other folder
 ```
 
 Exit codes: 0 run completed, 1 folder not found, 2 missing setting in `.env`.
+
+## Output
+
+Each claim prints in the nested claim schema (claim, `patient` with `policy`, `provider` with `address`, `diagnoses`, `line_items`, `totals`), with an `intake` block first that holds the source file, `valid` or `invalid`, and the list of problems. Claim `status`, each line's `adjudication` and the totals other than `total_billed` are `null` until the claim adjudication and payment agents exist. The rules each field is checked against are in the [Field Validation Rules table](specs/001-claim-intake/spec.md#field-validation-rules).
 
 ## Test and lint
 

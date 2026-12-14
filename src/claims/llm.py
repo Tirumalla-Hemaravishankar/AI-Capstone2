@@ -8,9 +8,13 @@ from claims.models import ClaimExtraction
 
 SYSTEM_PROMPT = (
     "You extract fields from one synthetic health insurance claim document written in "
-    "Markdown. Copy each value exactly as it is written in the document. If a field is not "
-    "present, leave it empty. Never guess or invent values. Diagnosis and procedure codes "
-    "are lists of codes only, without descriptions."
+    "Markdown into the nested claim fields: claim details, patient with policy, provider with "
+    "address, diagnoses and line items. Copy each value exactly as it is written in the "
+    "document, including dates, amounts with currency symbols and codes. If a field is not "
+    "present, leave it empty. Never guess, infer or invent values, and never calculate totals. "
+    "Keep diagnoses and line items in document order. Put only the code in each code field "
+    "and any description in the description field. For a line item's diagnosis pointers, "
+    "list the diagnosis sequence numbers it refers to, only if the document states them."
 )
 
 

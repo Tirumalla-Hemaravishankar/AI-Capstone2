@@ -1,10 +1,14 @@
-"""Command-line entry point: `python -m claims.cli [folder]`."""
+"""Command-line entry point: `python -m claims.cli [folder]`.
+
+Folder choice: the command-line argument, else `input-folder` from .env, else
+`documents/claims_intake`.
+"""
 
 import argparse
 import sys
 from pathlib import Path
 
-from claims.config import ConfigError, load_settings
+from claims.config import ConfigError, load_input_folder, load_settings
 from claims.graph import build_graph
 from claims.llm import build_extractor
 
@@ -17,11 +21,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "folder",
         nargs="?",
-        default=str(DEFAULT_FOLDER),
-        help=f"folder with .md claim files (default: {DEFAULT_FOLDER.as_posix()})",
+        help=(
+            "folder with .md claim files (default: 'input-folder' from .env, "
+            f"else {DEFAULT_FOLDER.as_posix()})"
+        ),
     )
     args = parser.parse_args(argv)
-    folder = Path(args.folder)
+    folder = Path(args.folder) if args.folder else (load_input_folder() or DEFAULT_FOLDER)
 
     if not folder.is_dir():
         print(f"Error: folder not found: {folder}", file=sys.stderr)

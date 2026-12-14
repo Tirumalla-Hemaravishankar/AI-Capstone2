@@ -7,7 +7,7 @@ import pytest
 
 from claims import cli
 from claims.config import ConfigError, Settings
-from claims.models import ClaimExtraction
+from tests.factories import complete_extraction
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -15,19 +15,11 @@ FIXTURES = Path(__file__).parent / "fixtures"
 @pytest.fixture
 def fake_backend(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "load_settings", lambda: Settings("m", "k"))
+    monkeypatch.setattr(cli, "load_input_folder", lambda: None)
     monkeypatch.setattr(
         cli,
         "build_extractor",
-        lambda *args: (
-            lambda text: ClaimExtraction(
-                claim_id="CLM-T001",
-                member_id="MBR-T001",
-                provider_npi="1234567890",
-                date_of_service="2026-03-15",
-                procedure_codes=["99213"],
-                billed_amount="150",
-            )
-        ),
+        lambda *args: lambda text: complete_extraction(),
     )
 
 
@@ -66,3 +58,34 @@ def test_default_folder(
     monkeypatch.chdir(tmp_path)
     assert cli.main([]) == 0
     assert "Summary: 1 files" in capsys.readouterr().out
+
+
+def test_env_input_folder_is_default(
+    fake_backend: None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    shutil.copy(FIXTURES / "claim_complete.md", tmp_path / "claim_complete.md")
+    monkeypatch.setattr(cli, "load_input_folder", lambda: tmp_path)
+    assert cli.main([]) == 0
+    assert "Summary: 1 files" in capsys.readouterr().out
+
+
+def test_argument_overrides_env_input_folder(
+    fake_backend: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "load_input_folder", lambda: tmp_path / "from_env")
+    assert cli.main([str(tmp_path)]) == 0
+
+
+def test_missing_env_input_folder_is_reported(
+    fake_backend: None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    missing = tmp_path / "nope"
+    monkeypatch.setattr(cli, "load_input_folder", lambda: missing)
+    assert cli.main([]) == 1
+    assert f"Error: folder not found: {missing}" in capsys.readouterr().err

@@ -13,6 +13,7 @@ uv sync            # installs langchain, langchain-groq, langgraph, python-doten
 ```text
 model=<model name, for example a Claude model id>
 groq-api-key=<your Groq API key>
+input-folder='C:\Users\<user>\Documents\claims_intake'
 ```
 
 The model (for example `openai/gpt-oss-120b`) must be one that Groq serves. A `base-url` line, if present, is ignored and can be removed.
@@ -20,7 +21,7 @@ The model (for example `openai/gpt-oss-120b`) must be one that Groq serves. A `b
 ## 3. Run
 
 ```bash
-uv run python -m claims.cli                      # reads documents/claims_intake
+uv run python -m claims.cli                      # reads the claims folder from .env (Documents\claims_intake), else documents/claims_intake
 uv run python -m claims.cli path/to/other/folder  # optional override
 ```
 
@@ -40,4 +41,7 @@ Tests use a fake extractor and do not need the API key or network access.
 
 - Empty folder: `Summary: 0 files, 0 valid, 0 invalid`, exit code 0.
 - Missing folder: `Error: folder not found: ...`, exit code 1.
-- A sample file without a member ID shows `status: invalid` and `member_id: missing`.
+- Every claim prints in the nested schema with an `intake` block first; `status`, every `adjudication` and the totals other than `total_billed` are `null`.
+- A sample file without a patient ID shows `intake.status: invalid` and `patient.patient_id: missing`.
+- A sample file with bad optional values shows one problem per bad field with its full path, for example `diagnoses[1].code: 12345 is not a valid ICD-10 code` and `patient.date_of_birth: after service_date_start`.
+- A sample file whose total billed is not the sum of its line totals shows a `totals.total_billed` problem naming both amounts.

@@ -51,7 +51,7 @@ def run_intake(folder: Path, extract: Extractor) -> IntakeResponse:
     if not folder.is_dir():
         raise FileNotFoundError(f"folder not found: {folder}")
     claims = [process_file(path, extract) for path in find_claim_files(folder)]
-    valid = sum(1 for claim in claims if claim.status == "valid")
+    valid = sum(1 for claim in claims if claim.intake.status == "valid")
     return IntakeResponse(
         folder=str(folder),
         claims=claims,
