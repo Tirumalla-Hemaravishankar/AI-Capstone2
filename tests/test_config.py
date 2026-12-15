@@ -130,3 +130,38 @@ def test_input_folder_from_environment_variable(
     env.write_text("model=m\n", encoding="utf-8")
     monkeypatch.setenv(config.INPUT_FOLDER_ENV_VAR, str(tmp_path))
     assert load_input_folder(env) == tmp_path
+
+
+@pytest.fixture
+def no_path_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(config.REFERENCE_DB_ENV_VAR, raising=False)
+    monkeypatch.delenv(config.REPORTS_FOLDER_ENV_VAR, raising=False)
+
+
+def test_reference_db_and_reports_folder_from_env_file(
+    tmp_path: Path, no_path_settings: None
+) -> None:
+    env = tmp_path / ".env"
+    db_path = tmp_path / "ref.db"
+    reports = tmp_path / "out"
+    env.write_text(f"reference-db={db_path}\nreports-folder={reports}\n", encoding="utf-8")
+    assert config.load_reference_db(env) == db_path
+    assert config.load_reports_folder(env) == reports
+
+
+def test_reference_db_and_reports_folder_from_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_path_settings: None
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\n", encoding="utf-8")
+    monkeypatch.setenv(config.REFERENCE_DB_ENV_VAR, str(tmp_path / "e.db"))
+    monkeypatch.setenv(config.REPORTS_FOLDER_ENV_VAR, str(tmp_path / "r"))
+    assert config.load_reference_db(env) == tmp_path / "e.db"
+    assert config.load_reports_folder(env) == tmp_path / "r"
+
+
+def test_path_defaults_resolve_against_project_root(tmp_path: Path, no_path_settings: None) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\n", encoding="utf-8")
+    assert config.load_reference_db(env) == config.PROJECT_ROOT / "data" / "reference.db"
+    assert config.load_reports_folder(env) == config.PROJECT_ROOT / "reports"

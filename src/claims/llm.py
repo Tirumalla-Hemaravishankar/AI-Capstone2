@@ -14,7 +14,9 @@ SYSTEM_PROMPT = (
     "present, leave it empty. Never guess, infer or invent values, and never calculate totals. "
     "Keep diagnoses and line items in document order. Put only the code in each code field "
     "and any description in the description field. For a line item's diagnosis pointers, "
-    "list the diagnosis sequence numbers it refers to, only if the document states them."
+    "list the diagnosis sequence numbers it refers to, only if the document states them. "
+    "If the document is JSON, read values from nested objects too: for example, copy "
+    "totals.total_billed into total_billed (copying a stated total is not calculating one)."
 )
 
 

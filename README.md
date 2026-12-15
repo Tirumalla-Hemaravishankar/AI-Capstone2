@@ -58,6 +58,21 @@ Exit codes: 0 run completed, 1 folder not found, 2 missing setting in `.env`.
 
 Each claim prints in the nested claim schema (claim, `patient` with `policy`, `provider` with `address`, `diagnoses`, `line_items`, `totals`), with an `intake` block first that holds the source file, `valid` or `invalid`, and the list of problems. Claim `status`, each line's `adjudication` and the totals other than `total_billed` are `null` until the claim adjudication and payment agents exist. The rules each field is checked against are in the [Field Validation Rules table](specs/001-claim-intake/spec.md#field-validation-rules).
 
+## Reference validation
+
+Feature 002 checks each claim's patient, provider and policy details against the SQLite tables `patientDetails`, `providerDetails` and `policyDetails`, then saves a JSON report.
+
+Optional `.env` keys: `reference-db` (default `data/reference.db`) and `reports-folder` (default `reports`). The environment variables `CLAIMS_REFERENCE_DB` and `CLAIMS_REPORTS_FOLDER` work too.
+
+```bash
+uv run python -m claims.seed_reference            # create the synthetic demo database (--force to overwrite)
+uv run python -m claims.validate_cli [folder]     # validate a claims folder and save the report
+```
+
+Exit codes: 0 report saved, 1 folder not found, 2 missing setting in `.env`, 3 reference database problem (no report written).
+
+The report file holds claim and reference values. Here they are synthetic only, and `data/*.db` and `reports/` are git-ignored. The extraction step sends claim text to Groq, so run it only on files you know are synthetic.
+
 ## Test and lint
 
 ```bash
